@@ -1,151 +1,110 @@
 import PropTypes from 'prop-types';
 import React from 'react';
-import Notifications, { notify } from 'react-notify-toast';
 import { connect } from 'react-redux';
-import { Collapse, Nav, Navbar, NavbarBrand, NavbarToggler, NavLink } from 'reactstrap';
 import toastr from 'toastr';
-import '../.././App.css';
-import '../.././index.css';
 import adminLoginRequest from '../../actions/adminLoginRequest';
-        
-
-const selectedStyle = {
-    backgroundColor: "white",
-    color: "slategasy"
-}
 
 export class AdminLoginForm extends React.Component {
-    constructor(props){
-        super(props);
-        this.state ={
-            email: '',
-            password: '',
-            resturant: ''
-        }
+  constructor(props) {
+    super(props);
+    this.state = { email: '', password: '', restaurant: '' };
+    this.onChange = this.onChange.bind(this);
+    this.onSubmit = this.onSubmit.bind(this);
+  }
 
-        this.onChange = this.onChange.bind(this)
-        this.onSubmit = this.onSubmit.bind(this)
-    }
+  onChange({ target: { name, value } }) {
+    this.setState({ [name]: value });
+  }
 
-    componentDidMount(){
-        let green = { background: 'green', text: "white" };
-        notify.show("login", "custom", 1000, green)
-    }
+  onSubmit(event) {
+    event.preventDefault();
+    this.props.adminLoginRequest(this.state).then(response => {
+      if (response.loggedIn) {
+        toastr.success(response.message || 'Welcome back!');
+        this.props.history.push('/getMeals');
+      } else {
+        toastr.error(response.message);
+      }
+    });
+  }
 
-    onChange(event){
-        const name = event.target.name;
-        const value = event.target.value;
-    
-        this.setState({[name]: value}
-    )}
+  render() {
+    const { email, password, restaurant } = this.state;
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <div className="brand">
+            <div className="brand-icon">🍴</div>
+            <p className="brand-name">Book-A-Meal</p>
+          </div>
 
-    onSubmit(event){
-        event.preventDefault();
-        this.props.adminLoginRequest(this.state)
-        .then(response => {
-            if(response.loggedIn){
-                if(response.admin === true){
-                    toastr.success(response.message)
-                    this.props.history.push('/getMeals')
-                }
-                else{
-                    toastr.success(response.message)
-                    this.props.history.push('/UserMenu')
+          <h2>Caterer login</h2>
+          <p className="auth-subtitle">Manage your restaurant's menu & orders</p>
 
-                }
-            }
-            else{
-                toastr.error(response.message)
-            }
-        });
-    }
+          <form onSubmit={this.onSubmit}>
+            <div className="form-group">
+              <label className="form-label">Restaurant name</label>
+              <input
+                value={restaurant}
+                onChange={this.onChange}
+                type="text"
+                name="restaurant"
+                className="form-control"
+                placeholder="Your restaurant"
+                required
+              />
+            </div>
 
-    render(){
-        return(
-            <div>
-                <Navbar color="success" light expand="md">
-                    <NavbarBrand href="/">Book-A-Meal | Home </NavbarBrand>
-                    <NavbarToggler onClick={this.toggle}/>
-                    <Collapse isOpen={this.state.isOpen} navbar>
-                        <Nav className="ml-auto" navbar>
-                        <NavLink href='/adminregister' activeStyle={selectedStyle}>Signup</NavLink>
-                        <NavLink href='/adminlogin' activeStyle={selectedStyle}>Login</NavLink>
-                        </Nav>      
-                    </Collapse>
-                    </Navbar>
-                <div class="wrapper">
+            <div className="form-group">
+              <label className="form-label">Email</label>
+              <input
+                value={email}
+                onChange={this.onChange}
+                type="email"
+                name="email"
+                className="form-control"
+                placeholder="you@example.com"
+                required
+              />
+            </div>
 
-                    <form onSubmit={this.onSubmit} class="form-signin">
-                    <Notifications/>
-                        <h6 class="text-center"><strong>Login</strong></h6>
-                        <div className="panel panel-default">
-                        </div>
+            <div className="form-group">
+              <label className="form-label">Password</label>
+              <input
+                value={password}
+                onChange={this.onChange}
+                type="password"
+                name="password"
+                className="form-control"
+                placeholder="Your password"
+                minLength="6"
+                required
+              />
+            </div>
 
+            <button type="submit" className="btn-primary-green">
+              Sign in
+            </button>
+          </form>
 
-                        <div>
-                            <label className="control-label"><strong>Resturant</strong></label>
-                            <input
-                                value={this.state.resturant}
-                                onChange={this.onChange}
-                                type="text"
-                                name="resturant"
-                                className="form-control"
-                                placeholder="Resturant Name"
-                            />
-
-                        </div>
-
-                        <div>
-                            <label className="control-label"><strong>Email</strong></label>
-                            <input
-                                value={this.state.email}
-                                onChange={this.onChange}
-                                type="email"
-                                name="email"
-                                className="form-control"
-                                placeholder="Email"
-                            />
-                        </div>
-
-                        <div className="form-group">
-                            <label className="control-label"><strong>Password</strong></label>
-                            <input
-                                value={this.state.password}
-                                onChange={this.onChange}
-                                type="password"
-                                name="password"
-                                className="form-control"
-                                minLength="6"
-                                required
-                            />
-                        </div>
-                        
-
-                        <div className="form-group">
-                            <button className="btn btn-primary btn-success">
-                                Login
-                            </button>
-                        </div>
-
-                    </form>
-                    </div>
-
-                    </div>
-
-        )
-    }
+          <p className="auth-footer">
+            New caterer? <a href="/adminregister">Register your restaurant</a>
+          </p>
+          <p className="auth-footer">
+            Customer? <a href="/login">Sign in here</a>
+          </p>
+        </div>
+      </div>
+    );
+  }
 }
 
-AdminLoginForm.contextTypes = {
-    router: PropTypes.object
-}
 AdminLoginForm.propTypes = {
-    adminLoginRequest: PropTypes.func.isRequired
-}
+  adminLoginRequest: PropTypes.func.isRequired
+};
 
 const mapStateToProps = state => ({
-    loginData: state.adminData.message
-})
+  loginData: state.adminData.data
+});
 
-
-export default connect (mapStateToProps, {adminLoginRequest})(AdminLoginForm);
+export default connect(mapStateToProps, { adminLoginRequest })(AdminLoginForm);

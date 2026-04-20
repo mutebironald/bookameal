@@ -1,256 +1,125 @@
 import React from 'react';
-import { Collapse, Modal, ModalBody, ModalFooter, ModalHeader, Nav, Navbar, NavbarBrand, NavbarToggler, NavLink } from 'reactstrap';
-import '../.././App.css';
-import '../.././index.css';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from 'reactstrap';
 import instance from '../../actions/instance';
+import AppNav from '../AppNav';
+import getCurrentDay from '../current';
 import CreateOrder from '../orders/CreateOrder';
 import GetOrderHistory from '../orders/GetOrderHistory';
 import WeekDays from '../Weekdays';
 
-
-const selectedStyle = {
-    backgroundColor: "white",
-    color: "slategasy"
-}
+const USER_LINKS = [
+  { href: '/userMenu', label: 'Menu' }
+];
 
 class UserMenu extends React.Component {
-    constructor(props){
-        super(props);
-        this.state = {
-            menu: [],
-            modal: false,
-            modal1: false,
-            modal2: false,
-            today: ''
-            }
-            this.toggle = this.toggle.bind(this)
-            this.toggle1 = this.toggle1.bind(this)
-            this.toggle2 = this.toggle2.bind(this)
-        };
-
-
-    getMenus = day => {
-        instance.get(`api/v1/menu/caterer/${day}`)
-        .then(response => {
-         return response.data.Menu })
-        .then(menu => {
-            let meals = menu
-            this.setState({ menu: meals, today: day.charAt(0).toUpperCase() + day.slice(1) });
-        })
-        .catch(error => console.log(error))    
-    }
-
-
-    getCurrentDay = () => {
-        const numberDay = new Date().getDay();
-        const days = [
-          { key: 1, name: "Monday" },
-          { key: 2, name: "Tuesday" },
-          { key: 3, name: "Wednesday" },
-          { key: 4, name: "Thursday" },
-          { key: 5, name: "Friday" },
-          { key: 6, name: "Saturday" },
-          { key: 0, name: "Sunday" }
-        ];
-        const today = days.find(day => day.key === numberDay);
-        return today.name;
-      };
-
-    getMenu = day =>{
-        day = day.charAt(0).toUpperCase() + day.slice(1);
-        const { menu } = this.state;
-        this.setState({ currentDay:day , menu: [menu]});
+  constructor(props) {
+    super(props);
+    this.state = {
+      menu: [],
+      today: '',
+      orderModal: false,
+      historyModal: false,
+      selectedMenuId: null
     };
+    this.openOrderModal = this.openOrderModal.bind(this);
+    this.closeOrderModal = this.closeOrderModal.bind(this);
+    this.toggleHistoryModal = this.toggleHistoryModal.bind(this);
+  }
 
-    componentDidMount(){
-        
-        const today = this.getCurrentDay();
-        this.getMenus(today.toLowerCase());
-        this.setState({today});
-    }
+  componentDidMount() {
+    const today = getCurrentDay();
+    this.setState({ today });
+    this.getMenus(today.toLowerCase());
+  }
 
-    toggle(){
-        this.setState({
-            modal: !this.state.modal
-        });
-    }
+  getMenus(day) {
+    instance.get(`/api/v1/menu/caterer/${day}`)
+      .then(response => {
+        const menu = response.data.Menu || [];
+        this.setState({ menu, today: day.charAt(0).toUpperCase() + day.slice(1) });
+      })
+      .catch(() => {});
+  }
 
-    resetOrder = () => this.setState({
-        modal1: !this.state.modal1,
-        id: null
-    })
+  openOrderModal(id) {
+    this.setState({ orderModal: true, selectedMenuId: id });
+  }
 
-    makeOrder = () => {
-        const id  = this.state.id;
+  closeOrderModal() {
+    this.setState({ orderModal: false, selectedMenuId: null });
+  }
 
-        instance.post(`/api/v1/orders`, id)
-        .then(response => {
-            dispatchEvent({ type: "ADD_ORDER", payload: id});
-        })
-        .catch(error => {
-            console.log("errors", error);
-        })
+  toggleHistoryModal() {
+    this.setState(prev => ({ historyModal: !prev.historyModal }));
+  }
 
-        this.resetOrder();
-    }
+  render() {
+    const { menu, today, orderModal, historyModal, selectedMenuId } = this.state;
 
-    toggle1(id){
-        this.setState({
-            modal1: !this.state.modal1,
-            id: id
-        });
-    }
+    return (
+      <div className="page-shell">
+        <AppNav links={USER_LINKS} logoutHref="/login" />
 
-    toggle2(){
-        this.setState({
-            modal2: !this.state.modal2
-        });
-    }
+        <div className="page-content">
+          <div className="page-header">
+            <h3>{today}'s Menu</h3>
+            <button className="btn-outline-green" onClick={this.toggleHistoryModal}>
+              My orders
+            </button>
+          </div>
 
-    resetOrder = () =>  this.setState({
-        modal1: !this.state.modal1
-    });
-
-    resetOrder2 = () =>  this.setState({
-        modal2: !this.state.modal2
-    });
-
-
-    returnMenu = () =>{
-        const  menu = this.state;
-
-        if(menu === undefined){
-            return (
-                <div>
-               <h2 class="text-white">No meals in menu</h2>
-                </div>
-            );
-        }else {
-           return (
-
-            <div class="text-center" >
-
-            <Navbar color="success" light expand="md">
-                <NavbarBrand href="/">Book-A-Meal | Home </NavbarBrand>
-                <NavbarToggler onClick={this.toggle}/>
-                <Collapse isOpen={this.state.isOpen} navbar>
-                    <Nav className="ml-auto" navbar>
-                        <NavLink href='/userMenu' activeStyle={selectedStyle}>Menu</NavLink>
-
-                        <NavLink href="/login" activeStyle={selectedStyle}>Logout</NavLink>
-
-        
-                    </Nav>
-                    
-                </Collapse>
-              </Navbar>
-
-                <div>
-                <div className="row">
-                    <div className="col-md-2">
-                    <div className="header text-center" style={{ margin: "20px"}}><strong><h3>Weekday</h3></strong></div>
-
-                    <ul className="list-group">
-                        <WeekDays getMenu={this.getMenus} />
-                    </ul>
-                    </div>
-                    <div className="col-md-10">
-                    <h4 className="header text-center">
-                        {this.state.today}
-                        's Menus
-                    </h4>
-
-                    <div className="col-md-20">
-                <span className="btn btn-success btn-sm" onClick={() => this.toggle2()} style={{margin: "20px"}}>Order History</span>
-              </div>
-
-              <div style={{margin: "10px 10px 10px 10px"}} class="text-center">       
-
-            {menu.menu.map(menu =>
-            
-                <div style={{ width: "32rem", height:"12rem", margin: "10px 10px 10px 10px"}} className="card mt-2 border-success text-center center">
-                <div className="row text-bold " >
-                
-                <div className="col-md-9 meal-data text-center">
-                    <strong>Caterer: </strong>{menu.caterer}
-                </div>
-
-                    <div className="col-md-3">
-                        <span className="btn btn-success btn-sm" onClick={() => this.toggle1(menu.id)}>Order</span>
-                    </div>
-
-                    <div className="col-md-7 meal-data text-center">
-                        <strong>Meal:</strong>{menu.meals.name}
-                    </div>
-
-                    <div className="col-md-7 meal-data text-center">
-                        <strong>Price:</strong>{menu.meals.price}
-                    </div>
-
-
-                    <div className="col-md-7 meal-data text-center">
-                        <strong>Day:</strong>{menu.meals.day}
-                    </div>
-
-
-
-                    
-                    </div><br/><br/>
-                        
-                    </div>
-                
-                )}
-        
-
-            </div><br/><br/>
-
-                    </div>
-                    </div>
-                </div>
-
-            
-
-            <Modal isOpen={this.state.modal1} backdropTransition={{ timeout: 1300}}
-                toggle={this.toggle1} className={this.props.className}>
-                <ModalHeader toggle={this.toggle1} class="modal">Make Order</ModalHeader>
-                <ModalBody class="modal-main">
-                    <CreateOrder id={this.state.id} toggle={this.toggle1.bind(this)}/>
-                </ModalBody>
-                <ModalFooter>
-                    <button onClick={() => this.resetOrder()} className="btn btn-primary">Close</button>
-                </ModalFooter>
-                </Modal>
-
-
-            <Modal isOpen={this.state.modal2} backdropTransition={{ timeout: 1300}}
-                toggle={this.toggle2} className={this.props.className}>
-                <ModalHeader toggle={this.toggle2} class="modal" >My Order History</ModalHeader>
-                <ModalBody class="modal-main">
-                    <GetOrderHistory/>
-                </ModalBody>
-                <ModalFooter>
-                </ModalFooter>
-            </Modal>
- 
-
+          <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start' }}>
+            <div className="day-sidebar">
+              <div className="section-label" style={{ padding: '8px 14px 4px' }}>Day</div>
+              <WeekDays getMenu={day => this.getMenus(day)} />
             </div>
 
-
-        );
-            
-        }
-    }
-    render() {
-        return (
-            // <div className="row">
-            <div>
-                {/* <div className="col-sm-2">{ }</div> */}
-                
-                <div >{this.returnMenu()}</div>
-                
-                
+            <div style={{ flex: 1 }}>
+              {menu.length === 0 ? (
+                <div className="empty-state">
+                  <p>No meals available for {today}. Try another day.</p>
+                </div>
+              ) : (
+                <div className="card-grid">
+                  {menu.map(item => (
+                    <div key={item.id} className="menu-card">
+                      <div className="menu-card-caterer">{item.caterer}</div>
+                      <div className="menu-card-name">{item.meals && item.meals.name}</div>
+                      <div className="menu-card-price">UGX {item.meals && item.meals.price}</div>
+                      <div className="menu-card-day">{today}</div>
+                      <div style={{ marginTop: 16 }}>
+                        <button className="btn-orange" onClick={() => this.openOrderModal(item.id)}>
+                          Order now
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-        );
-    }
+          </div>
+        </div>
+
+        <Modal isOpen={orderModal} toggle={this.closeOrderModal}>
+          <ModalHeader toggle={this.closeOrderModal}>Confirm Order</ModalHeader>
+          <ModalBody>
+            <CreateOrder id={selectedMenuId} toggle={this.closeOrderModal} />
+          </ModalBody>
+          <ModalFooter>
+            <button className="btn-outline-green" onClick={this.closeOrderModal}>Cancel</button>
+          </ModalFooter>
+        </Modal>
+
+        <Modal isOpen={historyModal} toggle={this.toggleHistoryModal}>
+          <ModalHeader toggle={this.toggleHistoryModal}>My Order History</ModalHeader>
+          <ModalBody>
+            <GetOrderHistory />
+          </ModalBody>
+          <ModalFooter />
+        </Modal>
+      </div>
+    );
+  }
 }
+
 export default UserMenu;

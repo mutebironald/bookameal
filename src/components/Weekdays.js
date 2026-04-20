@@ -1,27 +1,27 @@
-import React from "react";
+import React from 'react';
 
-const Days = ({ getMenu }) => {
-  const daysList = [
-    { key: "monday", value: "Monday" },
-    { key: "tuesday", value: "Tuesday" },
-    { key: "wednesday", value: "Wednesday" },
-    { key: "thursday", value: "Thursday" },
-    { key: "friday", value: "Friday" },
-    { key: "saturday", value: "Saturday" },
-    { key: "sunday", value: "Sunday" }
-  ];
-  const days = daysList.map((day, i) => (
-    <li key={i} className="list-group-item">
+const DAYS = [
+  { key: 'monday',    value: 'Monday' },
+  { key: 'tuesday',   value: 'Tuesday' },
+  { key: 'wednesday', value: 'Wednesday' },
+  { key: 'thursday',  value: 'Thursday' },
+  { key: 'friday',    value: 'Friday' },
+  { key: 'saturday',  value: 'Saturday' },
+  { key: 'sunday',    value: 'Sunday' }
+];
+
+const Weekdays = ({ getMenu, activeDay }) => (
+  <>
+    {DAYS.map(day => (
       <button
-        id={day.key}
+        key={day.key}
+        className={`day-btn${activeDay === day.key ? ' active' : ''}`}
         onClick={() => getMenu(day.key)}
-        className="btn btn-block btn-lg"
-        data-day={day.key}
       >
         {day.value}
       </button>
-    </li>
-  ));
-  return days;
-};
-export default Days;
+    ))}
+  </>
+);
+
+export default Weekdays;

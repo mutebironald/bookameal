@@ -1,16 +1,11 @@
-import axios from 'axios'
-import instance from '../actions/instance';
+import instance from './instance';
 
-export default function addMealRequest(data) {
-    return function(dispatch){
-        return instance.post(`/api/v1/menu`, data, {headers:{"Authorization": localStorage.getItem('Authorization')}})
-        .then(response => {
-            return response
-   
-        })
-        .catch(error => {
-            return error
-        })
-    }
-
+export default function addMenuRequest(data) {
+  return dispatch =>
+    instance.post('/api/v1/menu', data)
+      .then(response => {
+        dispatch({ type: 'ADD_MENU', payload: response.data });
+        return { addMenu: true, message: 'Menu item added successfully' };
+      })
+      .catch(() => ({ addMenu: false, message: 'Failed to add menu item' }));
 }
