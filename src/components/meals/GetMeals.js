@@ -1,294 +1,139 @@
-import axios from "axios";
+import React, { Component } from 'react';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from 'reactstrap';
 import instance from '../../actions/instance';
-import React, { Component } from "react";
-import Notifications, { notify } from "react-notify-toast";
-import {
-  Button,
-  Col,
-  Collapse,
-  Modal,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  Nav,
-  Navbar,
-  NavbarBrand,
-  NavbarToggler,
-  NavLink
-} from "reactstrap";
-import "../.././App.css";
-import "../.././index.css";
-import AddMealForm from "./AddMealForm";
-import UpdateMealForm from "./UpdateMealForm";
+import AppNav from '../AppNav';
+import AddMealForm from './AddMealForm';
+import UpdateMealForm from './UpdateMealForm';
 
-const selectedStyle = {
-  backgroundColor: "white",
-  color: "slategasy"
-};
+const ADMIN_LINKS = [
+  { href: '/getMeals', label: 'Meals' },
+  { href: '/adminMenu', label: 'Menu' },
+  { href: '/adminOrders', label: 'Orders' }
+];
 
 class GetMeals extends Component {
-  constructor() {
-    super();
-
+  constructor(props) {
+    super(props);
     this.state = {
       meals: [],
-      name: "",
-      price: "",
-      modal: false,
       id: null,
-      modal1: false,
-      modal2: false,
-      fadeIn: true,
-      loaded: false
+      name: '',
+      price: '',
+      deleteModal: false,
+      editModal: false,
+      addModal: false
     };
-    this.onChange = this.onChange.bind(this);
-    this.onSubmit = this.onSubmit.bind(this);
-    this.toggle = this.toggle.bind(this);
-    this.toggle1 = this.toggle1.bind(this);
-    this.toggle2 = this.toggle2.bind(this);
-  }
-
-  onChange(event) {
-    this.setState({ [event.target.name]: event.target.value });
-  }
-
-  onSubmit(event) {
-    event.preventDefault();
-    this.props.updateMealRequest(this.props.id, this.state);
-
-    this.setState({
-      name: "",
-      price: "",
-      loaded: true
-    });
-  }
-
-  toggle(id) {
-    this.setState({
-      modal: !this.state.modal,
-      id: id
-    });
-  }
-
-  componentWillReceiveProps() {
-    this.refreshMeals();
-  }
-
-  resetDeletion = () =>
-    this.setState({
-      modal: !this.state.modal,
-      id: null
-    });
-
-  deleteMeal = () => {
-    const id = this.state.id;
-    const url = `/api/v1/meals/${id}`
-    instance
-      .delete(url,{headers:{"Authorization": localStorage.getItem('Authorization')}})
-      .then(response => {
-        return response.data;
-      })
-      .then(() => {
-        this.refreshMeals();
-      });
-    this.resetDeletion();
-  };
-
-  refreshMeals  = () =>{
-    instance
-    .get("/api/v1/meals")
-    .then(response => {
-      return response.data;
-    })
-    .then(resData => {
-      let meals = resData.Meals;
-      this.setState({ meals: meals });
-    });
-  }
-
-  toggle1(meal) {
-    this.setState({
-      modal1: !this.state.modal1,
-      id: meal.id,
-      name: meal.name,
-      price: meal.price
-    });
-  }
-
-  toggle2() {
-    this.setState({
-      modal2: !this.state.modal2
-    });
+    this.toggleDelete = this.toggleDelete.bind(this);
+    this.toggleEdit = this.toggleEdit.bind(this);
+    this.toggleAdd = this.toggleAdd.bind(this);
   }
 
   componentDidMount() {
-    let green = { background: "green", text: "white" };
-    notify.show("Meals", "custom", 5000, green);
+    this.refreshMeals();
+  }
 
-    instance
-      .get("/api/v1/meals")
-      .then(response => {
-        return response.data;
-      })
-      .then(resData => {
-        let meals = resData.Meals;
-        this.setState({ meals: meals });
-      });
+  refreshMeals() {
+    instance.get('/api/v1/meals')
+      .then(res => this.setState({ meals: res.data.Meals || [] }))
+      .catch(() => {});
+  }
+
+  toggleDelete(id) {
+    this.setState(prev => ({
+      deleteModal: !prev.deleteModal,
+      id: id !== undefined ? id : prev.id
+    }));
+  }
+
+  toggleEdit(meal) {
+    this.setState(prev => ({
+      editModal: !prev.editModal,
+      id: meal ? meal.id : prev.id,
+      name: meal ? meal.name : prev.name,
+      price: meal ? meal.price : prev.price
+    }));
+  }
+
+  toggleAdd() {
+    this.setState(prev => ({ addModal: !prev.addModal }));
+  }
+
+  deleteMeal() {
+    instance.delete(`/api/v1/meals/${this.state.id}`)
+      .then(() => this.refreshMeals())
+      .catch(() => {});
+    this.setState({ deleteModal: false, id: null });
   }
 
   render() {
-    const { loaded } = this.state;
+    const { meals, deleteModal, editModal, addModal } = this.state;
+
     return (
-      <Col>
-        <Navbar color="success" light expand="md">
-          <NavbarBrand href="/">Book-A-Meal | Home </NavbarBrand>
-          <NavbarToggler onClick={this.toggle} />
-          <Collapse isOpen={this.state.isOpen} navbar>
-            <Nav className="ml-auto" navbar>
-              <NavLink href="/getMeals" activeStyle={selectedStyle}>
-                Meals
-              </NavLink>
-              <NavLink href="/adminMenu" activeStyle={selectedStyle}>
-                Menu
-              </NavLink>
-              <NavLink href="/adminOrders" activeStyle={selectedStyle}>
-                Orders
-              </NavLink>
-              <NavLink href="/adminlogin" activeStyle={selectedStyle}>
-                Logout
-              </NavLink>
-            </Nav>
-          </Collapse>
-        </Navbar>
+      <div className="page-shell">
+        <AppNav links={ADMIN_LINKS} logoutHref="/adminlogin" />
 
-        <div className="float-right">
-          
-          <div>
-            <Notifications />
-
-            {this.state.meals.map((meal, index) => (
-              <div
-                 key={meal.id}
-                className="card mt-2"
-                style={{
-                  width: "32rem",
-                  height: "9rem",
-                  margin: "10px",
-                  color: "blue",
-                  float: "left"
-                }}
-                class="card border-success"
-              >
-                <div className="row text-muted">
-                  <div className="col-md-12 meal-data text-center">
-                    <h5>
-                      <strong />
-                      Meal
-                    </h5>
-                  </div>
-
-                  <div className="col-md-9 meal-data text-center">
-                    <h5>
-                      <strong>Name: </strong>
-                      {meal.name}
-                    </h5>
-                  </div>
-
-                  <div className="col-md-3">
-                    <span
-                      className=" btn btn-danger btn-sm"
-                      onClick={() => this.toggle(meal.id)}
-                      style={{ width: "4rem", height: "2rem" }}
-                    >
-                      Delete
-                    </span>
-                  </div>
-
-                  <div className="col-md-9 meal-data text-center">
-                    <h5>
-                      <strong>Price: </strong>
-                      {meal.price}
-                    </h5>
-                  </div>
-
-                  <div className="col-md-3">
-                    <span
-                      className="btn btn-success btn-sm"
-                      onClick={() => this.toggle1(meal)}
-                      style={{ width: "4rem", height: "2rem" }}
-                    >
-                      Edit
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-
-            <Modal
-              isOpen={this.state.modal1}
-              backdropTransition={{ timeout: 1300 }}
-              toggle={this.toggle1}
-              className={this.props.className}
-            >
-              <ModalHeader>Meals</ModalHeader>
-              <ModalBody>
-                <UpdateMealForm
-                  id={this.state.id}
-                  name={this.state.name}
-                  price={this.state.price}
-                />
-              </ModalBody>
-            </Modal>
-
-            <Modal
-              isOpen={this.state.modal}
-              backdropTransition={{ timeout: 1300 }}
-              toggle={this.toggle}
-              className={this.props.className}
-            >
-              <ModalHeader toggle={this.toggle}>Meals</ModalHeader>
-              <ModalBody>
-                <h4>Are you sure you want to delete this meal?</h4>
-              </ModalBody>
-              <ModalFooter>
-                <button
-                  onClick={() => this.deleteMeal()}
-                  className="btn btn-danger"
-                >
-                  Yes
-                </button>
-                <button
-                  onClick={() => this.resetDeletion()}
-                  className="btn btn-primary"
-                >
-                  No
-                </button>
-              </ModalFooter>
-            </Modal>
+        <div className="page-content">
+          <div className="page-header">
+            <h3>Meals</h3>
+            <button className="btn-primary-green" style={{ width: 'auto', padding: '10px 20px' }} onClick={this.toggleAdd}>
+              + Add meal
+            </button>
           </div>
 
-          <Button
-            className="btn btn-success btn-sm"
-            onClick={this.toggle2}
-            style={{ width: "4rem", height: "2rem" }}
-          >
-            Add
-          </Button>
-
-          <Modal
-            id="add"
-            isOpen={this.state.modal2}
-            backdropTransition={{ timeout: 1300 }}
-            toggle={this.toggle2}
-            className={this.props.className}
-          >
-            <ModalHeader toggle={this.toggle2}>Meals</ModalHeader>
-            <ModalBody>
-              <AddMealForm />
-            </ModalBody>
-          </Modal>
+          {meals.length === 0 ? (
+            <div className="empty-state">
+              <p>No meals yet. Add your first meal to get started.</p>
+            </div>
+          ) : (
+            <div className="card-grid">
+              {meals.map(meal => (
+                <div key={meal.id} className="meal-card">
+                  <div className="meal-card-name">{meal.name}</div>
+                  <div className="meal-card-price">UGX {meal.price}</div>
+                  <div className="meal-card-actions">
+                    <button className="btn-success-sm" onClick={() => this.toggleEdit(meal)}>Edit</button>
+                    <button className="btn-danger-sm" onClick={() => this.toggleDelete(meal.id)}>Delete</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      </Col>
+
+        <Modal isOpen={addModal} toggle={this.toggleAdd}>
+          <ModalHeader toggle={this.toggleAdd}>Add Meal</ModalHeader>
+          <ModalBody>
+            <AddMealForm onSuccess={() => { this.toggleAdd(); this.refreshMeals(); }} />
+          </ModalBody>
+        </Modal>
+
+        <Modal isOpen={editModal} toggle={() => this.toggleEdit()}>
+          <ModalHeader toggle={() => this.toggleEdit()}>Edit Meal</ModalHeader>
+          <ModalBody>
+            <UpdateMealForm
+              id={this.state.id}
+              name={this.state.name}
+              price={this.state.price}
+              onUpdated={() => { this.toggleEdit(); this.refreshMeals(); }}
+            />
+          </ModalBody>
+        </Modal>
+
+        <Modal isOpen={deleteModal} toggle={() => this.toggleDelete()}>
+          <ModalHeader toggle={() => this.toggleDelete()}>Confirm Delete</ModalHeader>
+          <ModalBody>
+            <p style={{ margin: 0 }}>Are you sure you want to delete <strong>{this.state.name}</strong>? This cannot be undone.</p>
+          </ModalBody>
+          <ModalFooter>
+            <button className="btn-danger-sm" style={{ padding: '8px 16px' }} onClick={() => this.deleteMeal()}>
+              Yes, delete
+            </button>
+            <button className="btn-outline-green" onClick={() => this.toggleDelete()}>
+              Cancel
+            </button>
+          </ModalFooter>
+        </Modal>
+      </div>
     );
   }
 }

@@ -1,21 +1,24 @@
-import axios from 'axios';
-import instance from '../actions/instance';
+import instance from './instance';
 
-export  default function adminLoginRequest(data){
-    return function(dispatch){
+const apiMessage = (error, fallback) =>
+  error.response && error.response.data && error.response.data.message
+    ? error.response.data.message
+    : fallback;
 
-        return instance.post(`/auth/admin/login`, data)
-        .then(res => {
+export default function adminLoginRequest(data) {
+  const { restaurant, ...rest } = data;
+  const payload = { ...rest, resturant: restaurant };
 
-
-            localStorage.setItem("Authorization", res.data.access_token)
-
-
-            dispatch({ type: "LOGIN_ADMIN", payload: data});
-            return {loggedIn: true, message: res.data.message, admin: res.data.admin};
-        })
-        .catch(error =>{
-            return {loggedIn: false, message: "Please Signup then login", admin: "False"};
-        })
-    }
+  return dispatch =>
+    instance.post('/auth/admin/login', payload)
+      .then(res => {
+        localStorage.setItem('Authorization', res.data.access_token);
+        dispatch({ type: 'LOGIN_ADMIN', payload: res.data });
+        return { loggedIn: true, message: res.data.message, admin: res.data.admin };
+      })
+      .catch(error => ({
+        loggedIn: false,
+        message: apiMessage(error, 'Incorrect credentials.'),
+        admin: false
+      }));
 }

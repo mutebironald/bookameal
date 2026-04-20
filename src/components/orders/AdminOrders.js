@@ -1,126 +1,87 @@
 import React from 'react';
-import { Collapse, Modal, ModalBody, ModalFooter, ModalHeader, Nav, Navbar, NavbarBrand, NavbarToggler, NavLink } from 'reactstrap';
-import '../.././index.css';
+import { Modal, ModalBody, ModalHeader } from 'reactstrap';
 import instance from '../../actions/instance';
+import AppNav from '../AppNav';
 import GetCustomerHistory from './GetCustomerHistory';
-const selectedStyle = {
-        backgroundColor: "white",
-        color: "slategasy"
-      }
 
+const ADMIN_LINKS = [
+  { href: '/getMeals', label: 'Meals' },
+  { href: '/adminMenu', label: 'Menu' },
+  { href: '/adminOrders', label: 'Orders' }
+];
 
 export class AdminOrders extends React.Component {
-    constructor(props){
-        super(props);
-        this.state = {
-            order: [],
-            modal: false,
-            modal1: false,
-            }
-            this.toggle = this.toggle.bind(this)
-            this.toggle1 = this.toggle1.bind(this)
-        };
-
-    componentDidMount(){
-        instance.get('/api/v1/orders', {headers:{"Authorization": localStorage.getItem('Authorization')}})
-        .then(res => {
-            let meals = res.data
-           this.setState({ orderMeals: meals });
-        })
+  constructor(props) {
+    super(props);
+    this.state = {
+      orders: null,
+      historyModal: false,
+      selectedUserId: null
     };
+    this.toggleHistory = this.toggleHistory.bind(this);
+  }
 
-    toggle(){
-        this.setState({
-            modal: !this.state
-        })
-    }
+  componentDidMount() {
+    instance.get('/api/v1/orders')
+      .then(res => this.setState({ orders: res.data }))
+      .catch(() => {});
+  }
 
-    toggle1(){
-        this.setState({
-            modal1: !this.state.modal1
-        })
-    }
+  toggleHistory(userId) {
+    this.setState(prev => ({
+      historyModal: !prev.historyModal,
+      selectedUserId: userId !== undefined ? userId : prev.selectedUserId
+    }));
+  }
 
-    returnOrder = () =>{
-        const  order = this.state;
+  render() {
+    const { orders, historyModal } = this.state;
+    const list = orders && orders.orders ? orders.orders : [];
 
-        if(order.orderMeals === undefined){
-            
-            return (
-                <div>
-               <h2 class="text-white">No orders yet</h2>
+    return (
+      <div className="page-shell">
+        <AppNav links={ADMIN_LINKS} logoutHref="/adminlogin" />
+
+        <div className="page-content">
+          <div className="page-header">
+            <h3>Orders</h3>
+            <span style={{ color: 'var(--gray-400)', fontSize: 14 }}>{list.length} order{list.length !== 1 ? 's' : ''}</span>
+          </div>
+
+          {list.length === 0 ? (
+            <div className="empty-state"><p>No orders have been placed yet.</p></div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {list.map(order => (
+                <div key={order.id} className="order-card">
+                  <div className="order-dot" />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 600, fontSize: 15 }}>Order #{order.id}</div>
+                    <div style={{ fontSize: 13, color: 'var(--gray-400)', marginTop: 2 }}>
+                      {order.order_time} · Ordered by {order.user}
+                    </div>
+                  </div>
+                  <div style={{ fontWeight: 700, color: 'var(--green)', fontSize: 16 }}>
+                    UGX {order.price}
+                  </div>
+                  <button className="btn-outline-green" onClick={() => this.toggleHistory(order.user)}>
+                    History
+                  </button>
                 </div>
-            );
-        }else {
-           return (
-           
-           order.orderMeals.orders.map((order) =>(
-                
-        <div>
-
-
-        <div style={{ width: "32rem", height:"12rem", margin: "10px"}} className="card mt-2 border-success text-center center">
-            <div className="row text-bold " >
-                
-            <div className="col-md-9 meal-data text-center">
-                <strong>Id:</strong>{order.id}
+              ))}
             </div>
-
-            <div className="col-md-9 meal-data text-center">
-                <strong>Price:</strong>(order.price)
-            </div>
-
-            <div className="col-md-9 meal-data text-center">
-                <strong>Time:</strong>{order.order_time}
-            </div>
-            
-
-            <div className="col-md-9 meal-data text-center">
-                <strong>Ordered By:</strong>{order.user}
-            </div>
-
-            <div className="col-md-3 meal-data text-center">
-                <span className="btn btn-success btn-sm" onClick={() => this.toggle1()}>Order History</span>
-            </div>
+          )}
         </div>
-        <Modal isOpen={this.state.modal1} backdropTransition={{ timeout: 1300}}
-        toggle={this.toggle1} className={this.props.className}>
-        <ModalHeader toggle={this.toggle1} class="modal">History</ModalHeader>
-        <ModalBody class="modal-main">
-            <GetCustomerHistory />
-        </ModalBody>
-        <ModalFooter>
-        </ModalFooter>
+
+        <Modal isOpen={historyModal} toggle={() => this.toggleHistory()}>
+          <ModalHeader toggle={() => this.toggleHistory()}>Customer History</ModalHeader>
+          <ModalBody>
+            <GetCustomerHistory userId={this.state.selectedUserId} />
+          </ModalBody>
         </Modal>
-
-
-
-
-        </div>
-        </div>
-            )));
-            
-        }
-    }
-    render() {
-        return (
-            <div>
-                <Navbar color="success" light expand="md">
-                    <NavbarBrand href="/">Book-A-Meal | Home </NavbarBrand>
-                    <NavbarToggler onClick={this.toggle}/>
-                    <Collapse isOpen={this.state.isOpen} navbar>
-                        <Nav className="ml-auto" navbar>
-                        <NavLink href='/getMeals' activeStyle={selectedStyle}>Meals</NavLink>
-                        <NavLink href='/adminMenu' activeStyle={selectedStyle}>Menu</NavLink>           
-                        <NavLink href='/adminOrders' activeStyle={selectedStyle}>Orders</NavLink>
-                        <NavLink href='/adminlogin' activeStyle={selectedStyle}>Logout</NavLink>
-                        </Nav>      
-                    </Collapse>
-                </Navbar>
-                {this.returnOrder()} 
-
-            </div>
-        );
-    }
+      </div>
+    );
+  }
 }
+
 export default AdminOrders;

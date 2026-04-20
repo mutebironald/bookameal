@@ -1,156 +1,104 @@
-import axios from 'axios';
-import instance from '../../actions/instance';
 import React from 'react';
-import { Button, Col, Collapse, Modal, ModalBody, ModalHeader, Nav, Navbar, NavbarBrand, NavbarToggler, NavLink } from 'reactstrap';
-import '../.././App.css';
-import '../.././index.css';
+import { Modal, ModalBody, ModalHeader } from 'reactstrap';
+import instance from '../../actions/instance';
+import AppNav from '../AppNav';
 import getCurrentDay from '../current';
 import WeekDays from '../Weekdays';
 import CreateMenuPage from './CreateMenuPage';
 
-const selectedStyle = {
-    backgroundColor: "white",
-    color: "slategasy"
-  }
+const ADMIN_LINKS = [
+  { href: '/getMeals', label: 'Meals' },
+  { href: '/adminMenu', label: 'Menu' },
+  { href: '/adminOrders', label: 'Orders' }
+];
 
 export class AdminMenu extends React.Component {
-    constructor(props){
-        super(props);
-        this.state = {
-            menus: [],
-            modal: false,
-            currentMenu: {
-                day: "",
-                meals: []
-                
-              }
-            }
-            this.toggle = this.toggle.bind(this)
-            this.getMenus = this.getMenus.bind(this)
-        };
-
-
-    getMenus = () => {
-        instance.get(`api/v1/menu`, {headers:{"Authorization": localStorage.getItem('Authorization')}})
-        .then(response => {
-            const today = getCurrentDay();
-            
-            const currentMenu = response.data.Menu.find(
-             menu => today.toLowerCase() === menu.day
-            );
-            this.setState({
-              menus: response.data.Menu,
-              currentMenu
-            });
-          })
-        }
-
-    getMenu = day => {
-        day = day.charAt(0).toUpperCase() + day.slice(1);
-        const { menus } = this.state;
-        const currentMenu = menus.find(menu => day.toLowerCase() === menu.day);
-        this.setState({ currentDay: day.toLowerCase(), currentMenu: currentMenu });
+  constructor(props) {
+    super(props);
+    this.state = {
+      menus: [],
+      modal: false,
+      currentMenu: { day: '', meals: [] }
     };
+    this.toggle = this.toggle.bind(this);
+    this.getMenus = this.getMenus.bind(this);
+  }
 
-    componentDidMount() {
-        this.getMenus();
-      }  
-    
-    toggle(){
-        this.setState({
-            modal: !this.state.modal,
-        })
-    }
+  componentDidMount() {
+    this.getMenus();
+  }
 
-    returnMenu = () =>{
-        const  currentMenu = this.state.currentMenu;
+  getMenus() {
+    instance.get('/api/v1/menu')
+      .then(response => {
+        const today = getCurrentDay();
+        const menus = response.data.Menu || [];
+        const currentMenu = menus.find(m => today.toLowerCase() === m.day) || { day: '', meals: [] };
+        this.setState({ menus, currentMenu });
+      })
+      .catch(() => {});
+  }
 
-        if(currentMenu.meals.length === undefined){
-            return (
-                <div>
-               <h2 class="text-white">No meals in menu</h2>
-                <Button className="btn btn-success btn-sm" onClick={this.toggle} style={{ width: "4rem", height:"2rem"}}>Add</Button>
-                <Modal isOpen={this.state.modal} backdropTransition={{ timeout: 1300 }}
-                toggle={this.toggle} className={this.props.className}>
-                    <ModalHeader toggle={this.toggle}>Menu</ModalHeader>
-                    <ModalBody>
-                        <CreateMenuPage/>      
-                    </ModalBody>
-                </Modal>
-                </div>
-            );
-            
-        }else {
-           return (
-               <Col>
-               <div>
+  getMenu(day) {
+    const normalized = day.charAt(0).toUpperCase() + day.slice(1);
+    const currentMenu = this.state.menus.find(m => normalized.toLowerCase() === m.day) || { day: '', meals: [] };
+    this.setState({ currentMenu });
+  }
 
-                <Navbar color="success" light expand="md">
-                <NavbarBrand href="/">Book-A-Meal | Home </NavbarBrand>
-                <NavbarToggler onClick={this.toggle}/>
-                <Collapse isOpen={this.state.isOpen} navbar>
-                    <Nav className="ml-auto" navbar>
-                    <NavLink href='/getMeals' activeStyle={selectedStyle}>Meals</NavLink>
-                    <NavLink href='/adminMenu' activeStyle={selectedStyle}>Menu</NavLink>           
-                    <NavLink href='/adminOrders' activeStyle={selectedStyle}>Orders</NavLink>
-                    <NavLink href='/adminlogin' activeStyle={selectedStyle}>Logout</NavLink>
-                    </Nav>      
-                </Collapse>
-                </Navbar>
-                
-                <button className="btn btn-success btn-sm" onClick={this.toggle} style={{ width: "4rem", height:"2rem",  margin: "10px"}}>Add</button>
+  toggle() {
+    this.setState(prev => ({ modal: !prev.modal }));
+  }
 
-                <div className="row">
-                <div className="col-md-2">
-                <div className="header text-center" style={{ margin: "5px"}}><strong><h3>Weekday</h3></strong></div>
-                <ul className="list-group">
-                    <WeekDays getMenu={this.getMenu} />
-                </ul>
-                </div>
-                
-            {currentMenu.meals.map((menu) =>
-                
-                <div className="card mt-2" style={{ width: "25rem", height:"5rem", margin: "10px"}} class="card mt-2 border-success text-center center">
-                <div className="row text-bold">
-                
-                <div className="col-md-5 meal-data text-center">
-                    <strong>Meal:</strong>{menu.name}
-                </div>
+  render() {
+    const { currentMenu, modal } = this.state;
+    const hasMeals = Array.isArray(currentMenu.meals) && currentMenu.meals.length > 0;
 
-                <div className="col-md-4 meal-data text-center">
-                    <strong>Price:</strong>{menu.price}
-                </div>
+    return (
+      <div className="page-shell">
+        <AppNav links={ADMIN_LINKS} logoutHref="/adminlogin" />
 
-                </div>
-                                   
-                </div>
-                
-               
-            )}
-            <Modal isOpen={this.state.modal} backdropTransition={{ timeout: 1300 }}
-            toggle={this.toggle} className={this.props.className}>
-                <ModalHeader toggle={this.toggle}>Menu</ModalHeader>
-                <ModalBody>
-                    <CreateMenuPage/>  
-                </ModalBody>
-            </Modal>
+        <div className="page-content">
+          <div className="page-header">
+            <h3>Today's Menu</h3>
+            <button className="btn-primary-green" style={{ width: 'auto', padding: '10px 20px' }} onClick={this.toggle}>
+              + Add to menu
+            </button>
+          </div>
 
+          <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start' }}>
+            <div className="day-sidebar">
+              <div className="section-label" style={{ padding: '8px 14px 4px' }}>Day</div>
+              <WeekDays getMenu={day => this.getMenu(day)} />
             </div>
-            </div>
-        
-            </Col>
 
-        );
-            
-        }
-    }
-    render() {
-        return (
-            <div>
-                {this.returnMenu()}
-                
+            <div style={{ flex: 1 }}>
+              {!hasMeals ? (
+                <div className="empty-state">
+                  <p>No meals in the menu for {currentMenu.day || 'today'}.</p>
+                </div>
+              ) : (
+                <div className="card-grid">
+                  {currentMenu.meals.map(meal => (
+                    <div key={meal.id} className="meal-card">
+                      <div className="meal-card-name">{meal.name}</div>
+                      <div className="meal-card-price">UGX {meal.price}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-        );
-    }
+          </div>
+        </div>
+
+        <Modal isOpen={modal} toggle={this.toggle}>
+          <ModalHeader toggle={this.toggle}>Add to Menu</ModalHeader>
+          <ModalBody>
+            <CreateMenuPage />
+          </ModalBody>
+        </Modal>
+      </div>
+    );
+  }
 }
+
 export default AdminMenu;

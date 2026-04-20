@@ -1,204 +1,97 @@
 import PropTypes from 'prop-types';
 import React from 'react';
-import Notifications, { notify } from 'react-notify-toast';
 import { connect } from 'react-redux';
-import { Collapse, Nav, Navbar, NavbarBrand, NavbarToggler, NavLink } from 'reactstrap';
 import toastr from 'toastr';
-import '../.././App.css';
-import '../.././index.css';
-import  userLoginRequest  from '../../actions/userLoginRequest';
-
-
-    const selectedStyle = {
-        backgroundColor: "white",
-        color: "slategasy"
-      }
-
+import userLoginRequest from '../../actions/userLoginRequest';
 
 export class LoginForm extends React.Component {
-    constructor(props, context){
+  constructor(props) {
     super(props);
-    this.state = {
-        username:'',
-        email:'',
-        password:'',
-        formErrors: {email: '', password: ''},
-        emailValid: false,
-        passwordValid: false,
-        formValid: false
-        }
+    this.state = { email: '', password: '' };
     this.onChange = this.onChange.bind(this);
     this.onSubmit = this.onSubmit.bind(this);
-    }
+  }
 
-    componentDidMount() {
-        let green = { background: 'green', text: "white" };
-        notify.show("login", "custom", 1000, green)
-    }
+  onChange({ target: { name, value } }) {
+    this.setState({ [name]: value });
+  }
 
-    onChange(event) {
-        const name = event.target.name;
-        const value = event.target.value;
-    
-        this.setState({[name]: value}, 
-            () => { this.validateField(name, value) });
-    }
-
-    validateField(fieldName, value) {
-        let fieldValidationErrors = this.state.formErrors;
-        let emailValid = this.state.emailValid;
-        let passwordValid = this.state.passwordValid;
-      
-        switch(fieldName) {
-          case 'email':
-            emailValid = value.match(/^([\w.%+-]+)@([\w-]+\.)+([\w]{2,})$/i);
-            fieldValidationErrors.email = emailValid ? '' : ' is invalid';
-            break;
-          case 'password':
-            passwordValid = value.length >= 6;
-            fieldValidationErrors.password = passwordValid ? '': ' is too short';
-            
-            break;
-          default:
-            break;
-        }
-        this.setState({formErrors: fieldValidationErrors,
-                        emailValid: emailValid,
-                        passwordValid: passwordValid
-                      }, this.validateForm);
+  onSubmit(event) {
+    event.preventDefault();
+    this.props.userLoginRequest(this.state).then(response => {
+      if (response.loggedIn) {
+        toastr.success(response.message || 'Welcome back!');
+        this.props.history.push(response.admin === 'True' ? '/getMeals' : '/userMenu');
+      } else {
+        toastr.error(response.message);
       }
-      
-      validateForm() {
-        this.setState({formValid: this.state.emailValid && this.state.passwordValid});
-      }
+    });
+  }
 
-      errorClass(error) {
-        return(error.length === 0 ? '' : 'has-error');
-        
-     }
+  render() {
+    const { email, password } = this.state;
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <div className="brand">
+            <div className="brand-icon">🍽</div>
+            <p className="brand-name">Book-A-Meal</p>
+          </div>
 
-    
-    isEmpty(str){
-        return(!str || 0 === str.length)
-    }
+          <h2>Welcome back</h2>
+          <p className="auth-subtitle">Sign in to your account</p>
 
-    onSubmit(event){
-        event.preventDefault();
-        this.props.userLoginRequest(this.state)
-        .then(response => {
-            if(response.loggedIn){
-                if(response.admin === "True"){
-                    toastr.success(response.message)
-                    this.props.history.push('/getMeals')
-                }
-                else{
-                    toastr.success(response.message)
-                    this.props.history.push('/UserMenu')
-
-                }
-            }
-            else{
-                toastr.error(response.message)
-            }
-        });
-        this.setState({
-            username: '',
-            email:'',
-            password:'',
-            formErrors: {email: '', password: ''},
-            emailValid: false,
-            passwordValid: false,
-            formValid: false
-            });
-    }
-
-
-    render(){
-        return (
-            <div>
-            <Navbar color="success" light expand="md">
-              <NavbarBrand href="/">Book-A-Meal | Home </NavbarBrand>
-              <NavbarToggler onClick={this.toggle}/>
-              <Collapse isOpen={this.state.isOpen} navbar>
-                  <Nav className="ml-auto" navbar>
-                    <NavLink href='/signup' activeStyle={selectedStyle}>Signup</NavLink>
-                    <NavLink href='/login' activeStyle={selectedStyle}>login</NavLink>
-                  </Nav>      
-              </Collapse>
-            </Navbar>
-
-            <div className="wrapper">
-
-
-            <form onSubmit={this.onSubmit} className="form-signin">
-            <Notifications/>
-                <h6 className="text-center"><strong>Login</strong></h6>
-                <div className="panel panel-default">
-                </div>
-
-                <div className="form-group">
-                    <label className="control-label"><strong>Username</strong></label>
-                    <input
-                        value={this.state.username}
-                        onChange={this.onChange}
-                        type="text"
-                        name="username"
-                        className="form-control login-input"
-                        placeholder="Username"
-                    />
-                </div>
-
-                <div className="form-group">
-                    <label className="control-label"><strong>Email</strong></label>
-                    <input
-                        value={this.state.email}
-                        onChange={this.onChange}
-                        type="email"
-                        name="email"
-                        className="form-control"
-                        placeholder="Email"
-                    />
-                </div>
-
-                <div className="form-group">
-                    <label className="control-label"><strong>Password</strong></label>
-                    <input
-                        value={this.state.password}
-                        onChange={this.onChange}
-                        type="password"
-                        name="password"
-                        className="form-control"
-                        minLength="5"
-                        required
-                    />
-                </div>
-                
-
-                <div className="form-group">
-                    <button className="btn btn-primary btn-success" >
-                        Login
-                    </button>
-                </div>
-
-            </form>
+          <form onSubmit={this.onSubmit}>
+            <div className="form-group">
+              <label className="form-label">Email</label>
+              <input
+                value={email}
+                onChange={this.onChange}
+                type="email"
+                name="email"
+                className="form-control"
+                placeholder="you@example.com"
+                required
+              />
             </div>
 
+            <div className="form-group">
+              <label className="form-label">Password</label>
+              <input
+                value={password}
+                onChange={this.onChange}
+                type="password"
+                name="password"
+                className="form-control"
+                placeholder="Your password"
+                minLength="6"
+                required
+              />
             </div>
-            
-        );
-    }
+
+            <button type="submit" className="btn-primary-green">
+              Sign in
+            </button>
+          </form>
+
+          <p className="auth-footer">
+            Don't have an account? <a href="/signup">Create one</a>
+          </p>
+          <p className="auth-footer">
+            Caterer login? <a href="/adminlogin">Sign in here</a>
+          </p>
+        </div>
+      </div>
+    );
+  }
 }
 
-LoginForm.contextTypes = {
-    router: PropTypes.object
-}
 LoginForm.propTypes = {
-    userLoginRequest: PropTypes.func.isRequired
-}
+  userLoginRequest: PropTypes.func.isRequired
+};
 
 const mapStateToProps = state => ({
-    loginData: state.authData.message
-})
+  loginData: state.authData.data
+});
 
-
-export default connect (mapStateToProps, {userLoginRequest})(LoginForm);
+export default connect(mapStateToProps, { userLoginRequest })(LoginForm);

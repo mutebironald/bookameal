@@ -1,102 +1,98 @@
 import React from 'react';
-import { Button, Card, CardText, CardTitle, Collapse, Modal, ModalBody, ModalHeader, Nav, Navbar, NavbarBrand, NavbarToggler, NavLink } from 'reactstrap';
-import '../.././index.css';
-import CreateOrder from './CreateOrder';
+import {
+  Button,
+  Card,
+  CardText,
+  CardTitle,
+  Collapse,
+  Modal,
+  ModalBody,
+  ModalHeader,
+  Nav,
+  Navbar,
+  NavbarBrand,
+  NavbarToggler,
+  NavLink
+} from 'reactstrap';
+import '../../index.css';
 import instance from '../../actions/instance';
+import CreateOrder from './CreateOrder';
 
 const selectedStyle = {
-        backgroundColor: "white",
-        color: "slategasy"
-      }
+  backgroundColor: 'white',
+  color: 'slategray'
+};
 
 class GetOrders extends React.Component {
-    constructor(props){
-        super(props);
-        this.state = {
-            order: [],
-            modal: false
-            }
-            this.toggle = this.toggle.bind(this)
-        };
-
-    componentDidMount(){
-        instance.get('/api/v1/orders')
-        .then(response => {
-
-            let meals = response;
-           this.setState({ orderMeals: meals });
-        })
+  constructor(props) {
+    super(props);
+    this.state = {
+      orders: null,
+      isOpen: false,
+      modal: false
     };
+    this.toggleNav = this.toggleNav.bind(this);
+    this.toggleModal = this.toggleModal.bind(this);
+  }
 
-    toggle(){
-        this.setState({
-            modal: !this.state
-        })
-    }
+  componentDidMount() {
+    instance.get('/api/v1/orders')
+      .then(response => this.setState({ orders: response.data }))
+      .catch(() => {});
+  }
 
-    returnOrder = () =>{
-        const  order = this.state;
+  toggleNav() {
+    this.setState(prev => ({ isOpen: !prev.isOpen }));
+  }
 
-        if(order.orderMeals === undefined){
-            return (
-                <div>
-               <h2 class="text-white">No orders yet</h2>
-                </div>
-            );
-        }else {
-           return (
-           
-           order.orderMeals.orders.map((order) =>(
-                
-                <div>
+  toggleModal() {
+    this.setState(prev => ({ modal: !prev.modal }));
+  }
 
-                <div>
-                </div>
+  render() {
+    const { orders, isOpen, modal } = this.state;
 
-        <div>
-        <Card body outline color="sucess" style={{ width: "32rem", height:"12rem", margin: "10px"}} >
-            <CardTitle className="text-center">Order</CardTitle>
-            <CardText className="text-center"><strong>Id:</strong>{order.id}</CardText>
-            <CardText className="text-center"><strong>Time:</strong>{order.order_time}</CardText>
-        </Card>
-        
-        </div>
+    return (
+      <div>
+        <Navbar color="success" light expand="md">
+          <NavbarBrand href="/">Book-A-Meal | Home</NavbarBrand>
+          <NavbarToggler onClick={this.toggleNav} />
+          <Collapse isOpen={isOpen} navbar>
+            <Nav className="ml-auto" navbar>
+              <NavLink href="/getMeals" activeStyle={selectedStyle}>Meals</NavLink>
+              <NavLink href="/getMenu" activeStyle={selectedStyle}>Menu</NavLink>
+              <NavLink href="/getOrder" activeStyle={selectedStyle}>Orders</NavLink>
+            </Nav>
+          </Collapse>
+        </Navbar>
 
-            <Button className="btn btn-success btn-sm" onClick={this.toggle} style={{ width: "4rem", height:"2rem"}}>Add</Button>
-            <Modal isOpen={this.state.modal} backdropTransition={{ timeout: 1300 }}
-            toggle={this.toggle} className={this.props.className}>
-                <ModalHeader toggle={this.toggle}>Menu</ModalHeader>
+        {!orders ? (
+          <h2>No orders yet</h2>
+        ) : (
+          orders.orders && orders.orders.map(order => (
+            <div key={order.id}>
+              <Card body outline color="success" style={{ width: '32rem', height: '12rem', margin: '10px' }}>
+                <CardTitle className="text-center">Order</CardTitle>
+                <CardText className="text-center"><strong>ID:</strong> {order.id}</CardText>
+                <CardText className="text-center"><strong>Time:</strong> {order.order_time}</CardText>
+              </Card>
+
+              <Button className="btn btn-success btn-sm" onClick={this.toggleModal} style={{ width: '4rem', height: '2rem' }}>
+                Add
+              </Button>
+
+              <Modal isOpen={modal} backdropTransition={{ timeout: 1300 }} toggle={this.toggleModal}>
+                <ModalHeader toggle={this.toggleModal}>Create Order</ModalHeader>
                 <ModalBody>
-                    <CreateOrder/>      
+                  <CreateOrder />
                 </ModalBody>
-            </Modal>
-
-
-
-        </div>
-            )));
-            
-        }
-    }
-    render() {
-        return (
-            <div>
-                <Navbar color="success" light expand="md">
-                    <NavbarBrand href="/">Book-A-Meal | Home </NavbarBrand>
-                    <NavbarToggler onClick={this.toggle}/>
-                    <Collapse isOpen={this.state.isOpen} navbar>
-                        <Nav className="ml-auto" navbar>
-                        <NavLink href='/getMeals' activeStyle={selectedStyle}>Meals</NavLink>
-                        <NavLink href='/getMenu' activeStyle={selectedStyle}>Menu</NavLink>           
-                        <NavLink href='/getOrder' activeStyle={selectedStyle}>Orders</NavLink>
-                        </Nav>      
-                    </Collapse>
-                </Navbar>
-                {this.returnOrder()}
-                
-
+              </Modal>
             </div>
-        );
-    }
+          ))
+        )}
+      </div>
+    );
+  }
 }
+
 export default GetOrders;

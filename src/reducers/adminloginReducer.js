@@ -1,16 +1,13 @@
 const initialState = {
-    message: '',
-    error: null
-}
+  data: null,
+  error: null
+};
 
-export default function adminloginReducer(state=initialState, action){
-    switch(action.type){
-        case "LOGIN_ADMIN":{
-            return{
-                ...state,
-                message: action.payload
-            }
-        }
-    }
-    return state
+export default function adminloginReducer(state = initialState, action) {
+  switch (action.type) {
+    case 'LOGIN_ADMIN':
+      return { ...state, data: action.payload };
+    default:
+      return state;
+  }
 }

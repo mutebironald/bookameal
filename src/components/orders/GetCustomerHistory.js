@@ -1,51 +1,41 @@
+import PropTypes from 'prop-types';
 import React from 'react';
-import '../.././index.css';
 import { Card, CardTitle, CardText } from 'reactstrap';
+import '../../index.css';
 
-class GetOrderHistory extends React.Component{
-    constructor(props){
-        super(props);
-        this.state ={
-            order: []
-        }
-    }
-    returnOrder = () => {
-        const order = this.state.order;
-        if(order.data === undefined){
-            return (
-                <div>
-                    <h2 class="text-white">No orders yet</h2>
-                </div>
-            );
-        }
-        else {
-            return (
-                
-                order.data.Orders.map((order) => (
-                    <div>
-                        <Card body outline color="sucess" style={{ width: "28rem", height:"9rem", margin: "10px"}} >
-                            <CardTitle className="text-center">Order</CardTitle>
-                            <CardText className="text-center"><strong>Meal:</strong>{order.meal}</CardText>
-                            <CardText className="text-center"><strong>Time:</strong>{order.order_time}</CardText>
-                        </Card>
+class GetCustomerHistory extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      orders: null
+    };
+  }
 
-                    </div>
-                    
-                ))
-            )
-        }
+  render() {
+    const { orders } = this.state;
+
+    if (!orders || !orders.Orders) {
+      return <h2>No orders yet</h2>;
     }
 
-    render(){
-        return(
-            <div>
-                {this.returnOrder()}
-            </div>
-        )
-    }
-
-
-
+    return (
+      <div>
+        {orders.Orders.map(order => (
+          <div key={order.id}>
+            <Card body outline color="success" style={{ width: '28rem', height: '9rem', margin: '10px' }}>
+              <CardTitle className="text-center">Order</CardTitle>
+              <CardText className="text-center"><strong>Meal:</strong> {order.meal}</CardText>
+              <CardText className="text-center"><strong>Time:</strong> {order.order_time}</CardText>
+            </Card>
+          </div>
+        ))}
+      </div>
+    );
+  }
 }
 
-export default GetOrderHistory;
+GetCustomerHistory.propTypes = {
+  userId: PropTypes.string
+};
+
+export default GetCustomerHistory;

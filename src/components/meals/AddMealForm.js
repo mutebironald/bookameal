@@ -1,124 +1,75 @@
-import axios from "axios";
-import instance from '../../actions/instance';
-import PropTypes from "prop-types";
-import React from "react";
-import Notifications, { notify } from "react-notify-toast";
-import { connect } from "react-redux";
-import {
-  Button,
-  Col,
-  Container,
-  Form,
-  FormGroup,
-  FormText,
-  Input,
-  Label
-} from "reactstrap";
-import toastr from "toastr";
-import "../.././App.css";
-import addMealRequest  from "../../actions/addMealRequest";
-  
+import PropTypes from 'prop-types';
+import React from 'react';
+import { connect } from 'react-redux';
+import toastr from 'toastr';
+import addMealRequest from '../../actions/addMealRequest';
+
 export class AddMealForm extends React.Component {
   constructor(props) {
     super(props);
-    this.state = {
-      name: "",
-      price: ""
-    };
+    this.state = { name: '', price: '' };
     this.onChange = this.onChange.bind(this);
     this.onSubmit = this.onSubmit.bind(this);
-    }
+  }
 
-    onChange(event) {
-    this.setState({ [event.target.name]: event.target.value });
-    }
-
-  componentDidMount() {
-        let green = { background: "green", text: "white" };
-    notify.show("Create Meal", "custom", 5000, green);
-    }
+  onChange({ target: { name, value } }) {
+    this.setState({ [name]: value });
+  }
 
   onSubmit(event) {
-        event.preventDefault();
-    if (this.state.name.trim() && this.state.price.trim()) {
-      this.props
-        .addMealRequest(this.state)
-        .then(response => {
-          if (response.addMeal) {
-            toastr.success(response.message);
-            instance
-              .get("/api/v1/meals")
-            .then(response => {
-                return response.data;
-              })
-                    .then(resData => {
-                let meals = resData.Meals;
-                this.setState({ meals: meals });
-              });
-          } else {
-            toastr.warning(response.message);
-                }
-            })
-        .then(instance.get("/api/v1/meals"));
+    event.preventDefault();
+    if (!this.state.name.trim() || !this.state.price.toString().trim()) return;
 
-            this.setState({
-        name: "",
-        price: "",
-                meals: this.state.meals
-      });
-        }
-    }
+    this.props.addMealRequest(this.state).then(response => {
+      if (response.addMeal) {
+        toastr.success(response.message);
+        this.setState({ name: '', price: '' });
+        if (this.props.onSuccess) this.props.onSuccess();
+      } else {
+        toastr.warning(response.message);
+      }
+    });
+  }
 
   render() {
-        return (
-            <Container>
-            <Form onSubmit={this.onSubmit}>
-          <Notifications />
-                <h4>Add meal</h4>
+    const { name, price } = this.state;
+    return (
+      <form onSubmit={this.onSubmit}>
+        <div className="form-group">
+          <label className="form-label">Meal name</label>
+          <input
+            value={name}
+            onChange={this.onChange}
+            type="text"
+            name="name"
+            className="form-control"
+            placeholder="e.g. Grilled Chicken"
+            required
+          />
+        </div>
 
-                <div className="form-group">
-                <Col>
-                <FormGroup>
-                    <Label className="control-label">Name</Label>
-                    <input
-                        value={this.state.name}
-                        onChange={this.onChange}
-                        type="text"
-                        name="name"
-                        className="form-control"
-                    />
-                    </FormGroup>
-                    </Col>
-                </div>
+        <div className="form-group">
+          <label className="form-label">Price (UGX)</label>
+          <input
+            value={price}
+            onChange={this.onChange}
+            type="number"
+            name="price"
+            className="form-control"
+            placeholder="e.g. 15000"
+            required
+          />
+        </div>
 
-                <div className="form-group">
-                <Col>
-              <FormGroup>
-                    <Label className="control-label">Price</Label>
-                    <Input
-                        value={this.state.price}
-                        onChange={this.onChange}
-                        type="number"
-                        name="price"
-                        className="form-control"
-                    />
-                <FormText>
-                  <p>Price is an Integer</p>
-                </FormText>
-                    </FormGroup>
-                    </Col>
-                </div>
-
-                <div className="form-group">
-            <Button className="btn btn-primary btn-success">Add Meal</Button>
-                </div>
-            </Form>
-            </Container>
-        );
-    }
+        <button type="submit" className="btn-primary-green">Add meal</button>
+      </form>
+    );
+  }
 }
+
 AddMealForm.propTypes = {
-    addMealRequest: PropTypes.func.isRequired
+  addMealRequest: PropTypes.func.isRequired,
+  onSuccess: PropTypes.func
 };
 
-export default connect (null, {addMealRequest})(AddMealForm);
+export default connect(null, { addMealRequest })(AddMealForm);

@@ -1,16 +1,13 @@
-const initialState ={
-    message: '',
-    error: null
-}
+const initialState = {
+  meals: [],
+  error: null
+};
 
-export default function getMealReducer(state=initialState, action){
-    switch(action.type){
-        case "ADD_MEAL":{
-            return{
-                ...state,
-                message: action.payload
-            }
-        }
-    }
-    return state
+export default function getMealReducer(state = initialState, action) {
+  switch (action.type) {
+    case 'GET_MEALS':
+      return { ...state, meals: action.payload };
+    default:
+      return state;
+  }
 }
